@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  font-family: inherit;
+}
+.limited-textarea {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lt-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
+.lt-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #111827;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  white-space: pre;
+  overflow: auto;
+}
+.lt-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+.lt-input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+.is-invalid .lt-input {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+.lt-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6b7280;
+}
+.lt-counter {
+  font-variant-numeric: tabular-nums;
+}
+.lt-error {
+  font-size: 12px;
+  color: #dc2626;
+}

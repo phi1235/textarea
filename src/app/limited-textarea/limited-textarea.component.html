@@ -1,0 +1,32 @@
+<div class="limited-textarea" [class.is-invalid]="touched && isInvalid">
+  <label *ngIf="label" class="lt-label" [for]="inputId">{{ label }}</label>
+
+  <textarea
+    #ta
+    [id]="inputId"
+    class="lt-input"
+    [rows]="maxLines"
+    [placeholder]="placeholder"
+    [disabled]="disabled"
+    [value]="value"
+    (input)="onInput($event)"
+    (keydown)="onKeyDown($event)"
+    (paste)="onPaste($event)"
+    (blur)="onBlur()"
+    spellcheck="false"
+    autocomplete="off"
+  ></textarea>
+
+  <div class="lt-meta">
+    <span class="lt-counter">
+      {{ currentLines }}/{{ maxLines }} dòng ·
+    </span>
+    <span class="lt-counter">
+      {{ totalChars }}/{{ maxChars }} ký tự
+    </span>
+  </div>
+
+  <div *ngIf="isInvalid" class="lt-error">
+    Nội dung đang vượt quá {{ maxLines }} dòng hoặc {{ maxCharsPerLine }} ký tự/dòng.
+  </div>
+</div>
