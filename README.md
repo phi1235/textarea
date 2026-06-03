@@ -112,6 +112,9 @@ export class DemoComponent {
 - Ưu tiên xuống dòng tại **biên từ** whitespace, không cắt giữa từ.
 - Nếu một từ dài hơn `maxCharsPerLine`, component buộc phải cắt cứng từ đó để đảm bảo không vượt độ dài dòng.
 - Khi user bấm `Enter` hoặc `Shift+Enter`, newline phải được giữ nguyên tại caret; ký tự nhập tiếp theo tiếp tục ở dòng mới, không bị dồn ngược lên dòng trên.
+- Trong lúc dùng IME/composition keyboard như VNI trên Safari, component không tự rewrite nội dung giữa chừng; chỉ apply wrap sau khi composition kết thúc để tránh nhảy chữ/caret.
+- Khi user nhập/paste, chỉ cho phép chữ, số, space, newline và đúng 6 ký tự special `%`, `@`, `&`, `>`, `<`, `=` để phục vụ rule thay thế khi blur.
+- Các ký tự special khác như `(`, `)`, `[`, `]`, `{`, `}`, `.`, `,`, `;`, `:`... sẽ không được giữ lại trong textarea.
 - Khi đã đủ `maxLines` dòng, nhập thêm làm phát sinh dòng mới sẽ bị chặn.
 - Phím `Enter` bị chặn khi đã đủ `maxLines` dòng.
 - Nếu nội dung đang invalid do paste/database, user vẫn **xoá thủ công được** để đưa nội dung về hợp lệ.

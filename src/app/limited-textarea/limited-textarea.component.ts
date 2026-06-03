@@ -50,6 +50,8 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
   value = '';
   disabled = false;
   touched = false;
+  private isComposing = false;
+  private lastStableValue = '';
 
   private onChange: (v: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -57,6 +59,7 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
   // ---- ControlValueAccessor ----
   writeValue(v: string | null): void {
     this.value = this.format(v ?? '');
+    this.lastStableValue = this.value;
   }
   registerOnChange(fn: (v: string) => void): void {
     this.onChange = fn;
@@ -208,11 +211,35 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
       .trim();
   }
 
+  /**
+   * Khi user nhập/paste, chỉ cho phép:
+   * - chữ cái (kể cả đang gõ tiếng Việt qua IME)
+   * - số
+   * - space / newline
+   * - 6 ký tự special được phép thay thế khi blur: % @ & > < =
+   */
+  private sanitizeInteractiveInput(s: string): string {
+    return s
+      .replace(/\r\n?/g, '\n')
+      .replace(/[^\p{L}\p{M}\p{N} \n%@&><=]/gu, '');
+  }
+
   // ---- Event handlers ----
   onInput(ev: Event): void {
     const ta = ev.target as HTMLTextAreaElement;
-    const raw = ta.value;
-    const caretRaw = ta.selectionStart ?? raw.length;
+    const rawInput = ta.value;
+    const selectionStart = ta.selectionStart ?? rawInput.length;
+    const raw = this.sanitizeInteractiveInput(rawInput);
+    const caretRaw = this.sanitizeInteractiveInput(
+      rawInput.slice(0, selectionStart)
+    ).length;
+    const inputEvent = ev as InputEvent;
+
+    if (this.isComposing || inputEvent.isComposing) {
+      this.value = raw;
+      this.onChange(this.value);
+      return;
+    }
 
     const wrapped = this.wrap(raw);
     const wrappedLines = wrapped.split('\n');
@@ -220,8 +247,8 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
 
     if (wrappedLines.length > this.maxLines && !isDeleting) {
       // Vượt số dòng tối đa → chặn, revert
-      ta.value = this.value;
-      const pos = Math.min(caretRaw, this.value.length);
+      ta.value = this.lastStableValue;
+      const pos = Math.min(caretRaw, this.lastStableValue.length);
       ta.setSelectionRange(pos, pos);
       return;
     }
@@ -229,12 +256,22 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
     const newCaret = this.findCaret(raw, wrapped, caretRaw);
 
     this.value = wrapped;
+    this.lastStableValue = wrapped;
     this.onChange(this.value);
 
     if (ta.value !== wrapped) {
       ta.value = wrapped;
     }
     ta.setSelectionRange(newCaret, newCaret);
+  }
+
+  onCompositionStart(): void {
+    this.isComposing = true;
+  }
+
+  onCompositionEnd(ev: CompositionEvent): void {
+    this.isComposing = false;
+    this.onInput(ev as unknown as Event);
   }
 
   /** Trả về vị trí trong `s` sao cho số ký tự không phải \n trước đó = target. */
@@ -261,6 +298,21 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
   }
 
   onKeyDown(ev: KeyboardEvent): void {
+    if (this.isComposing || ev.isComposing) {
+      return;
+    }
+
+    if (
+      ev.key.length === 1 &&
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      !ev.altKey &&
+      !/[\p{L}\p{M}\p{N} %@&><=]/u.test(ev.key)
+    ) {
+      ev.preventDefault();
+      return;
+    }
+
     // Chặn Enter khi đã đủ số dòng
     if (ev.key === 'Enter' && this.currentLines >= this.maxLines) {
       ev.preventDefault();
@@ -269,7 +321,9 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
 
   onPaste(ev: ClipboardEvent): void {
     const ta = this.taRef.nativeElement;
-    const pasted = ev.clipboardData?.getData('text') ?? '';
+    const pasted = this.sanitizeInteractiveInput(
+      ev.clipboardData?.getData('text') ?? ''
+    );
     if (!pasted) return;
 
     ev.preventDefault();
@@ -279,6 +333,7 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
     const sanitized = this.format(candidate);
 
     this.value = sanitized;
+    this.lastStableValue = sanitized;
     this.onChange(this.value);
 
     queueMicrotask(() => {
@@ -300,6 +355,7 @@ export class LimitedTextareaComponent implements ControlValueAccessor {
       this.taRef.nativeElement.value = normalized;
       this.onChange(this.value);
     }
+    this.lastStableValue = this.value;
 
     this.onTouched();
   }
